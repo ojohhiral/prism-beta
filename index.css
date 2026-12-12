@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-prism-canvas: #0D2F2B;
+  --color-prism-surface: #08201E;
+  --color-prism-deep: #051614;
+  --color-prism-border: #18423D;
+  --color-prism-border-hover: #245B54;
+
+  --color-prism-ink: #EEF5F2;
+  --color-prism-muted: #A7C2BC;
+  --color-prism-subtle: #6E948C;
+
+  --color-prism-lime: #D2FE52;
+  --color-prism-cyan: #52DCE3;
+  --color-prism-coral: #DF7C5B;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #0D2F2B;
+    color: #EEF5F2;
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: #0D2F2B;
+    color: #EEF5F2;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-editorial {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+}
+
+/* Custom subtle scrollbars for dark emerald theme */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #08201E;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1C4B45;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #28635B;
+}
+
+/* Safe area helper for mobile bottom navigation */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

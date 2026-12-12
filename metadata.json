@@ -1,0 +1,6 @@
+{
+  "name": "OJOH Prism",
+  "description": "Executive decision-impact diagnostics for founders and CEOs. Trace organizational ripple effects, learn from historical leadership playbooks, and get immediate recovery scripts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,213 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // -------------------------------------------------------------------------
+    // Default-Deny Catch-All (Pillar 1: Zero Implicit Trust)
+    // -------------------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Core Auth, Identity, and Validation Helpers
+    // -------------------------------------------------------------------------
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isAuthenticated() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'ojohbyhiral@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isStringWithMax(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isNonEmptyStringWithMax(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function hasAtLeastOneContextField(data) {
+      return data.founderName.size() > 0 ||
+        data.role.size() > 0 ||
+        data.companyName.size() > 0 ||
+        data.category.size() > 0 ||
+        data.subCategory.size() > 0 ||
+        data.businessType.size() > 0 ||
+        data.stage.size() > 0 ||
+        data.employeeCount.size() > 0 ||
+        data.revenueBracket.size() > 0;
+    }
+
+    function isValidBetaProfile(data) {
+      return data.keys().hasAll([
+          'userId',
+          'founderName',
+          'role',
+          'companyName',
+          'category',
+          'subCategory',
+          'businessType',
+          'stage',
+          'employeeCount',
+          'revenueBracket',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId',
+          'founderName',
+          'role',
+          'companyName',
+          'category',
+          'subCategory',
+          'businessType',
+          'stage',
+          'employeeCount',
+          'revenueBracket',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isNonEmptyStringWithMax(data.userId, 128) &&
+        isStringWithMax(data.founderName, 80) &&
+        isStringWithMax(data.role, 80) &&
+        isStringWithMax(data.companyName, 100) &&
+        isStringWithMax(data.category, 80) &&
+        isStringWithMax(data.subCategory, 100) &&
+        isStringWithMax(data.businessType, 80) &&
+        isStringWithMax(data.stage, 80) &&
+        isStringWithMax(data.employeeCount, 24) &&
+        isStringWithMax(data.revenueBracket, 60) &&
+        hasAtLeastOneContextField(data) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBetaSubmission(data) {
+      return data.keys().hasAll([
+          'userId',
+          'profileId',
+          'decisionText',
+          'isExample',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId',
+          'profileId',
+          'decisionText',
+          'isExample',
+          'createdAt'
+        ]) &&
+        isNonEmptyStringWithMax(data.userId, 128) &&
+        isNonEmptyStringWithMax(data.profileId, 128) &&
+        isNonEmptyStringWithMax(data.decisionText, 2000) &&
+        data.isExample is bool &&
+        data.createdAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /betaProfiles/{profileId}
+    // Stores all 9 context fields answered on "Your Context".
+    // Document ID must equal the beta user's Firebase Auth UID.
+    // -------------------------------------------------------------------------
+    match /betaProfiles/{profileId} {
+      allow get: if isVerifiedUser() &&
+        isValidId(profileId) &&
+        (profileId == request.auth.uid || isAdmin());
+
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(profileId) &&
+        profileId == request.auth.uid &&
+        isValidBetaProfile(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(profileId) &&
+        (profileId == request.auth.uid || isAdmin()) &&
+        isValidBetaProfile(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'founderName',
+          'role',
+          'companyName',
+          'category',
+          'subCategory',
+          'businessType',
+          'stage',
+          'employeeCount',
+          'revenueBracket',
+          'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(profileId);
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /betaSubmissions/{submissionId}
+    // Append-only log recording ONLY the question/decision/message typed by a
+    // beta user after their BetaProfile has been created.
+    // -------------------------------------------------------------------------
+    match /betaSubmissions/{submissionId} {
+      allow get: if isVerifiedUser() &&
+        isValidId(submissionId) &&
+        (existing().userId == request.auth.uid || isAdmin());
+
+      allow list: if isVerifiedUser() &&
+        (existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedUser() &&
+        isValidId(submissionId) &&
+        isValidBetaSubmission(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().profileId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/betaProfiles/$(incoming().profileId));
+
+      allow update: if false;
+
+      allow delete: if isAdmin() && isValidId(submissionId);
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /admins/{adminId}
+    // Immutable from client SDKs; readable only by self or existing admin.
+    // -------------------------------------------------------------------------
+    match /admins/{adminId} {
+      allow get: if isVerifiedUser() &&
+        isValidId(adminId) &&
+        (adminId == request.auth.uid || isAdmin());
+
+      allow list, create, update, delete: if false;
+    }
+  }
+}

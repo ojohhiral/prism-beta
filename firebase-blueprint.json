@@ -1,0 +1,164 @@
+{
+  "entities": {
+    "BetaProfile": {
+      "title": "Beta User Context Profile",
+      "description": "Stores all 9 context fields answered by a beta user on the Your Context page so submitted decisions can be studied in organizational context.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the beta user (matches document ID)",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "founderName": {
+          "type": "string",
+          "description": "Your Name field from Your Context",
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "description": "Your Position / Role field from Your Context",
+          "maxLength": 80
+        },
+        "companyName": {
+          "type": "string",
+          "description": "Company Name field from Your Context",
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "description": "Business Category field (B2B, D2C, B2C, etc.)",
+          "maxLength": 80
+        },
+        "subCategory": {
+          "type": "string",
+          "description": "Sub-Category field (Services, Hard Goods, SaaS, etc.)",
+          "maxLength": 100
+        },
+        "businessType": {
+          "type": "string",
+          "description": "Type of Business field (Family Business, Startup, MSME, etc.)",
+          "maxLength": 80
+        },
+        "stage": {
+          "type": "string",
+          "description": "Current Stage field (Pre-Revenue, Seed, Series A, etc.)",
+          "maxLength": 80
+        },
+        "employeeCount": {
+          "type": "string",
+          "description": "Number of Employees field",
+          "maxLength": 24
+        },
+        "revenueBracket": {
+          "type": "string",
+          "description": "Annual Revenue bracket field",
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the beta profile was first created"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the beta profile was last updated"
+        }
+      },
+      "required": [
+        "userId",
+        "founderName",
+        "role",
+        "companyName",
+        "category",
+        "subCategory",
+        "businessType",
+        "stage",
+        "employeeCount",
+        "revenueBracket",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BetaSubmission": {
+      "title": "Beta Decision Submission",
+      "description": "Append-only record of only the question, decision, or message typed by a beta user into 'What decision, message, or move did you just make?' after creating their profile.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the beta user who submitted the decision",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "profileId": {
+          "type": "string",
+          "description": "Reference to the user's BetaProfile document ID (matches userId)",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "decisionText": {
+          "type": "string",
+          "description": "Exact text entered into 'What decision, message, or move did you just make?'",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "isExample": {
+          "type": "boolean",
+          "description": "Whether the submitted text matched one of the built-in example scenarios verbatim"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the decision was submitted"
+        }
+      },
+      "required": [
+        "userId",
+        "profileId",
+        "decisionText",
+        "isExample",
+        "createdAt"
+      ]
+    },
+    "Admin": {
+      "title": "Admin Allowlist Entry",
+      "description": "Read-only admin membership record for elevated beta research access.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "grantedAt"]
+    }
+  },
+  "firestore": {
+    "/betaProfiles/{profileId}": {
+      "schema": {
+        "$ref": "#/backend/entities/BetaProfile"
+      },
+      "description": "Beta user context profiles keyed by Firebase Auth UID. Owners can read/create/update their own profile; only the admin can list all beta profiles."
+    },
+    "/betaSubmissions/{submissionId}": {
+      "schema": {
+        "$ref": "#/backend/entities/BetaSubmission"
+      },
+      "description": "Append-only log of questions/decisions typed by beta users after their profile exists. Owners can create (only if profile exists) and read their own; only the admin can list all submissions."
+    },
+    "/admins/{adminId}": {
+      "schema": {
+        "$ref": "#/backend/entities/Admin"
+      },
+      "description": "Admin role allowlist. Strictly immutable from client SDK."
+    }
+  }
+}
